@@ -13,8 +13,14 @@ export function Meta({ sequencia, aoMudarMeta, aoVerDesempenho }: Props) {
     <section className="folha meta">
       <div className="meta-numeros">
         <div>
-          <b className="mono">{dias}</b>
-          <span className="pequeno">dia{dias === 1 ? "" : "s"} seguido{dias === 1 ? "" : "s"}</span>
+          {dias > 0 ? (
+            <>
+              <b className="mono">{dias}</b>
+              <span className="pequeno">dia{dias === 1 ? "" : "s"} seguido{dias === 1 ? "" : "s"}</span>
+            </>
+          ) : (
+            <span className="pequeno">Comece a sequência hoje</span>
+          )}
         </div>
         <div className="meta-hoje">
           <span className="rotulo">Meta de hoje</span>

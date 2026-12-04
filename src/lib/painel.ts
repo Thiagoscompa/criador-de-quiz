@@ -1,4 +1,6 @@
 import type { QuizSalvo, Registro } from "./dados";
+import type { Estudo } from "./meta";
+import { EMOJI_MEDALHA, type Medalha } from "./progresso";
 import { somarDias } from "./revisao";
 
 export const SEMANAS_PAINEL = 8;
@@ -79,4 +81,30 @@ export function montarPainel(registros: Registro[], salvos: QuizSalvo[], dia: st
     .sort((a, b) => a.acertos / a.total - b.acertos / b.total)
     .slice(0, 3);
   return { semanas, assuntos: lista, fracos, ultimos7 };
+}
+
+const dm = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
+
+// Texto curto para o responsável acompanhar a semana (e colar no WhatsApp).
+export function resumoSemanal(
+  painel: Painel,
+  estudo: Estudo,
+  salvos: QuizSalvo[],
+  medalhas: Record<string, Medalha>,
+  dia: string,
+): string {
+  const inicio = somarDias(dia, -6);
+  const diasMeta = Array.from({ length: 7 }, (_, i) => somarDias(inicio, i)).filter((d) => (estudo.dias[d] ?? 0) >= estudo.meta).length;
+  const { acertos, total } = painel.ultimos7;
+  const conquistas = salvos
+    .filter((s) => medalhas[s.id] && medalhas[s.id] !== "nenhuma")
+    .map((s) => `${EMOJI_MEDALHA[medalhas[s.id]]} ${s.quiz.tema}`);
+  const linhas = [
+    `Resumo da semana (${dm(inicio)} a ${dm(dia)})`,
+    total ? `• Perguntas respondidas: ${total}, com ${pct(acertos, total)}% de acerto` : "• Nenhuma pergunta respondida nesta semana",
+    `• Dias com a meta batida: ${diasMeta} de 7`,
+    conquistas.length ? `• Assuntos com medalha: ${conquistas.join(", ")}` : "• Ainda sem medalhas por assunto",
+    painel.fracos.length ? `• Para reforçar: ${painel.fracos.map((a) => `${a.tema} (${pct(a.acertos, a.total)}%)`).join(", ")}` : "• Nenhum assunto fraco no momento",
+  ];
+  return linhas.join("\n");
 }

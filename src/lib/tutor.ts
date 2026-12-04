@@ -15,6 +15,7 @@ export const PedidoTutorSchema = z.object({
   acertou: z.boolean(),
   explicacao: curto(1500),
   trecho: curto(500),
+  idade: z.number().int().min(5).max(18).optional(),
   mensagens: z
     .array(z.object({ papel: z.enum(["aluno", "tutor"]), texto: curto(1500).min(1) }))
     .max(MAX_PERGUNTAS_TUTOR * 2),
@@ -51,6 +52,7 @@ export function promptTutor(pedido: PedidoTutor): string {
   return `Você é um tutor paciente que ajuda um estudante brasileiro a entender uma questão de um quiz.
 Responda em português do Brasil, em no máximo 120 palavras, com frases curtas, sem markdown e sem títulos.
 ${pedido.trecho ? "Cite entre aspas o trecho do material quando ele ajudar a explicar." : ""}
+${pedido.idade ? `O aluno tem ${pedido.idade} anos: use palavras e exemplos dessa idade.` : ""}
 Fique no assunto da questão. Se o aluno pedir algo fora do estudo, traga a conversa de volta para a questão.
 
 Tema do quiz: ${pedido.tema}

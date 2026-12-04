@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { pct, type Painel as DadosPainel } from "../lib/painel";
 
 interface Props {
   painel: DadosPainel;
+  // Resumo da semana em texto, para o responsável acompanhar e copiar.
+  resumo: string;
   aoReforcar: (quizId: string) => void;
   aoVoltar: () => void;
 }
@@ -11,7 +14,8 @@ function dataCurta(iso: string): string {
   return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 }
 
-export function Painel({ painel, aoReforcar, aoVoltar }: Props) {
+export function Painel({ painel, resumo, aoReforcar, aoVoltar }: Props) {
+  const [copiado, setCopiado] = useState(false);
   const { semanas, assuntos, fracos, ultimos7 } = painel;
   const comDados = semanas.some((s) => s.total > 0);
 
@@ -64,6 +68,22 @@ export function Painel({ painel, aoReforcar, aoVoltar }: Props) {
           ) : (
             <p className="pequeno">Responda alguns quizzes para ver sua evolução aqui.</p>
           )}
+        </div>
+      </section>
+
+      <section className="folha">
+        <span className="rotulo">Resumo da semana</span>
+        <p className="resumo">{resumo}</p>
+        <div className="acoes">
+          <button
+            className="btn mini"
+            onClick={() => {
+              void navigator.clipboard?.writeText(resumo).then(() => setCopiado(true));
+              setTimeout(() => setCopiado(false), 2500);
+            }}
+          >
+            {copiado ? "Copiado!" : "Copiar resumo"}
+          </button>
         </div>
       </section>
 

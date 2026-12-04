@@ -22,6 +22,17 @@ App web para estudar com quizzes. Você informa um tema ou envia seu material de
 - **Limite de uso** por visitante e total por dia, para proteger seus créditos de IA.
 - Quiz de exemplo para testar sem chave da API.
 
+## Para a aluna: jogo e progresso
+
+- **Tela inicial da aluna**: mascote, nível, sequência e um botão "Jogar missão de hoje". A missão monta sozinha até 10 perguntas: revisões vencidas, perguntas novas e as que ela mais erra. Quizzes recém-criados ficam como rascunho até o responsável conferir e liberar.
+- **Área do responsável** (PIN opcional, só neste aparelho): criar quizzes (por padrão com fotos do livro, abrindo a câmera), editar, ajustar a idade de quem estuda (afina o texto da IA) e ver o resumo da semana no painel de desempenho.
+- **Game feel**: sons gerados no aparelho, vibração curta, animações, combo de acertos e confete (tudo respeita "reduzir movimento"; o som liga e desliga na tela inicial).
+- **Errar sem frustração**: a pergunta errada volta no fim, com as alternativas embaralhadas, e a rodada só acaba quando tudo foi acertado. O painel e o SM-2 contam a primeira tentativa; acertar na segunda chance vale "difícil".
+- **Tipos de pergunta**: múltipla escolha, verdadeiro/falso, lacuna (com banco de palavras ou digitando), flashcard (fácil, lembrei, não lembrei), associar pares e colocar em ordem.
+- **Modos de partida**: contra o relógio (recorde por quiz), baú (a cada 3 acertos abre um prêmio surpresa), chefão (prova com as perguntas mais difíceis; vencê-lo é requisito do ouro) e desafio por link.
+- **Progresso**: XP, níveis, medalhas bronze/prata/ouro por domínio real (calculadas da repetição espaçada), álbum de figurinhas que vira mascote e protetor de sequência (um a cada 3 dias seguidos, no máximo 2). O progresso sincroniza com a conta.
+- **Depois do resultado**: "Mais 5 sobre o que errei" e "Versão desafio" (IA), e "Estudar em cartões primeiro" quando o acerto foi baixo.
+
 ## Como rodar no seu computador
 
 Precisa do Node.js 20 ou mais novo e de uma chave de IA: da OpenAI (https://platform.openai.com/api-keys) ou da Anthropic (https://platform.claude.com).

@@ -1,7 +1,8 @@
 import { completarDados, MAX_DESEMPENHO, MAX_HISTORICO, MAX_SALVOS, type AgendaGravada, type Dados, type PerguntaSalva, type QuizGuardado, type QuizSalvo, type Registro, type Tentativa } from "./dados";
 import { META_PADRAO, podarDias, somarRespondidas, type Estudo } from "./meta";
+import { completarProgresso, type Progresso } from "./progresso";
 import type { Quiz } from "./quiz";
-import { chave, hoje, proximaAgenda, separarChave } from "./revisao";
+import { chave, hoje, proximaAgenda, separarChave, type Nota } from "./revisao";
 
 export type { PerguntaSalva, QuizGuardado, QuizSalvo, Registro, Tentativa } from "./dados";
 
@@ -14,6 +15,7 @@ const CHAVES = {
   estudo: "quiz:estudo",
   apagados: "quiz:apagados",
   desempenho: "quiz:desempenho",
+  progresso: "quiz:progresso",
 } as const satisfies Record<keyof Dados, string>;
 
 // Avisado a cada gravação, para a sincronização saber que há algo novo.
@@ -81,14 +83,23 @@ export const salvos = {
   buscar(id: string): QuizSalvo | undefined {
     return this.listar().find((s) => s.id === id);
   },
-  adicionar(quiz: Quiz): QuizSalvo {
+  // liberado=false guarda como rascunho: o responsável confere antes de entrar na missão.
+  adicionar(quiz: Quiz, liberado = true): QuizSalvo {
     const agora = Date.now();
-    const item: QuizSalvo = { id: crypto.randomUUID(), quiz: comIds(quiz), criadoEm: agora, atualizadoEm: agora };
+    const item: QuizSalvo = { id: crypto.randomUUID(), quiz: comIds(quiz), criadoEm: agora, atualizadoEm: agora, ...(liberado ? {} : { liberado: false }) };
     gravar(CHAVES.salvos, [item, ...this.listar()].slice(0, MAX_SALVOS));
     return item;
   },
-  atualizar(id: string, quiz: QuizGuardado) {
-    gravar(CHAVES.salvos, this.listar().map((s) => (s.id === id ? { ...s, quiz, atualizadoEm: Date.now() } : s)));
+  atualizar(id: string, quiz: QuizGuardado, liberado?: boolean) {
+    gravar(
+      CHAVES.salvos,
+      this.listar().map((s) => {
+        if (s.id !== id) return s;
+        const novo: QuizSalvo = { ...s, quiz, atualizadoEm: Date.now() };
+        if (liberado) delete novo.liberado;
+        return novo;
+      }),
+    );
     revisao.limparOrfas();
   },
   remover(id: string) {
@@ -100,10 +111,10 @@ export const salvos = {
 
 export const revisao = {
   agendas: () => ler<Record<string, AgendaGravada>>(CHAVES.revisao, {}),
-  registrar(respostas: { chave: string; certo: boolean }[]) {
+  registrar(respostas: { chave: string; certo: boolean; nota?: Nota }[]) {
     const agendas = this.agendas();
     const em = Date.now();
-    for (const r of respostas) agendas[r.chave] = { ...proximaAgenda(agendas[r.chave], r.certo), em };
+    for (const r of respostas) agendas[r.chave] = { ...proximaAgenda(agendas[r.chave], r.nota ?? r.certo), em };
     gravar(CHAVES.revisao, agendas);
   },
   // Tira da agenda perguntas e quizzes que foram apagados.
@@ -155,6 +166,13 @@ export const desempenho = {
     const dia = hoje();
     const novos = partes.filter((p) => p.total > 0).map((p) => ({ ...p, id: crypto.randomUUID(), dia }));
     if (novos.length) gravar(CHAVES.desempenho, [...novos, ...this.listar()].slice(0, MAX_DESEMPENHO));
+  },
+};
+
+export const progresso = {
+  ler: (): Progresso => completarProgresso(ler<unknown>(CHAVES.progresso, null)),
+  gravar(p: Progresso) {
+    gravar(CHAVES.progresso, p);
   },
 };
 

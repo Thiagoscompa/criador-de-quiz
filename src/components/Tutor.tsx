@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { perguntarTutor } from "../lib/api";
+import { lerPrefs } from "../lib/prefs";
 import type { Pergunta, Resposta } from "../lib/quiz";
 import { contextoTutor, MAX_PERGUNTAS_TUTOR, type MensagemTutor } from "../lib/tutor";
 
@@ -26,7 +27,7 @@ export function Tutor({ tema, pergunta, resposta }: Props) {
     setPensando(true);
     setErro(null);
     try {
-      const texto = await perguntarTutor({ ...contextoTutor(tema, pergunta, resposta), mensagens: historico }, controle.current.signal);
+      const texto = await perguntarTutor({ ...contextoTutor(tema, pergunta, resposta), idade: lerPrefs().idade, mensagens: historico }, controle.current.signal);
       setMensagens([...historico, { papel: "tutor", texto }]);
     } catch (e) {
       if (!controle.current.signal.aborted) setErro(e instanceof Error ? e.message : "Algo deu errado.");

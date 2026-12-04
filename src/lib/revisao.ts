@@ -11,9 +11,9 @@ export interface Agenda {
 
 export const FACILIDADE_INICIAL = 2.5;
 const FACILIDADE_MINIMA = 1.3;
-// Nota do SM-2 (0 a 5) que usamos para acerto e erro.
-const NOTA_ACERTO = 4;
-const NOTA_ERRO = 1;
+// Nota do SM-2 (0 a 5) de cada resultado: errou, acertou na segunda tentativa, acertou, acertou com folga.
+export type Nota = "facil" | "bom" | "dificil" | "erro";
+const NOTAS: Record<Nota, number> = { facil: 5, bom: 4, dificil: 3, erro: 1 };
 
 export function hoje(agora = new Date()): string {
   const local = new Date(agora.getTime() - agora.getTimezoneOffset() * 60_000);
@@ -26,9 +26,11 @@ export function somarDias(data: string, dias: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function proximaAgenda(anterior: Agenda | undefined, certo: boolean, dia = hoje()): Agenda {
+export function proximaAgenda(anterior: Agenda | undefined, resultado: boolean | Nota, dia = hoje()): Agenda {
   const atual = anterior ?? { repeticoes: 0, intervalo: 0, facilidade: FACILIDADE_INICIAL, proxima: dia };
-  const nota = certo ? NOTA_ACERTO : NOTA_ERRO;
+  const tipo: Nota = typeof resultado === "boolean" ? (resultado ? "bom" : "erro") : resultado;
+  const nota = NOTAS[tipo];
+  const certo = tipo !== "erro";
   const facilidade = Math.max(
     FACILIDADE_MINIMA,
     atual.facilidade + (0.1 - (5 - nota) * (0.08 + (5 - nota) * 0.02)),
