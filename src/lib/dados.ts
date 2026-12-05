@@ -1,4 +1,5 @@
 import type { Estudo } from "./meta";
+import { completarProgresso, mesclarProgresso, type Progresso } from "./progresso";
 import type { Pergunta } from "./quiz";
 import type { Agenda } from "./revisao";
 
@@ -26,6 +27,8 @@ export interface QuizSalvo {
   criadoEm: number;
   // Ausente em quizzes de antes da sincronização: vale criadoEm.
   atualizadoEm?: number;
+  // false = rascunho que o responsável ainda não conferiu; fica fora da missão. Ausente = liberado.
+  liberado?: boolean;
 }
 
 // Agenda com o momento em que foi gravada, para saber qual aparelho tem a mais nova.
@@ -52,6 +55,7 @@ export interface Dados {
   // Quizzes apagados (id → quando), para o apagar valer também nos outros aparelhos.
   apagados: Record<string, number>;
   desempenho: Registro[];
+  progresso: Progresso;
 }
 
 export const MAX_HISTORICO = 20;
@@ -100,7 +104,15 @@ export function mesclar(local: Dados, remoto: Dados, agora = Date.now()): Dados 
   const registros = new Map([...remoto.desempenho, ...local.desempenho].map((r) => [r.id, r]));
   const desempenho = [...registros.values()].sort((a, b) => b.dia.localeCompare(a.dia)).slice(0, MAX_DESEMPENHO);
 
-  return { salvos, historico, revisao, estudo: { meta: local.estudo.meta, dias }, apagados, desempenho };
+  return {
+    salvos,
+    historico,
+    revisao,
+    estudo: { meta: local.estudo.meta, dias },
+    apagados,
+    desempenho,
+    progresso: mesclarProgresso(local.progresso, remoto.progresso),
+  };
 }
 
 // Lê dados de origem desconhecida (nuvem ou arquivo) preenchendo o que faltar.
@@ -116,5 +128,6 @@ export function completarDados(bruto: unknown, metaPadrao: number): Dados {
     estudo: { meta: typeof estudo.meta === "number" && estudo.meta > 0 ? estudo.meta : metaPadrao, dias: obj(estudo.dias, {}) },
     apagados: obj(d.apagados, {}),
     desempenho: lista<Registro>(d.desempenho).filter((r) => r && typeof r.id === "string"),
+    progresso: completarProgresso(d.progresso),
   };
 }

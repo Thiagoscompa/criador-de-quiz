@@ -1,5 +1,5 @@
 import type { PerguntaSalva } from "./armazenamento";
-import { LACUNA, tipoDe } from "./quiz";
+import { LACUNA, paresDe, tipoDe } from "./quiz";
 
 // Devolve o problema da pergunta, ou null se ela está boa para salvar.
 export function problemaDaPergunta(p: PerguntaSalva): string | null {
@@ -16,5 +16,9 @@ export function problemaDaPergunta(p: PerguntaSalva): string | null {
       return p.resposta?.trim() ? null : "escreva a palavra que completa a lacuna";
     case "flashcard":
       return p.resposta?.trim() ? null : "escreva o verso do cartão";
+    case "pares":
+      return paresDe(p).length >= 2 ? null : "escreva pelo menos 2 pares, um por linha, no formato termo :: definição";
+    case "ordem":
+      return p.opcoes.filter((o) => o.trim()).length >= 2 ? null : "escreva pelo menos 2 etapas, uma por linha, na ordem certa";
   }
 }

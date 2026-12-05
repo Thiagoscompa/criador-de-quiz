@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { pedirQuiz } from "../lib/api";
 import { QUIZ_EXEMPLO } from "../lib/exemplo";
 import type { QuizSalvo, Tentativa } from "../lib/armazenamento";
+import { lerPrefs } from "../lib/prefs";
 import { LIMITE_TEXTO, NIVEIS, NOMES_TIPO, QUANTIDADES, TIPOS, type Nivel, type Quiz, type Tipo } from "../lib/quiz";
 import { Fotos } from "./Fotos";
 import { Pdf } from "./Pdf";
@@ -19,6 +20,7 @@ interface Props {
   aoRevisar: () => void;
   // Ausente quando o compartilhamento não está configurado.
   aoDesafiar?: (id: string) => void;
+  aoSairDaArea?: () => void;
   salvos: QuizSalvo[];
   tentativas: Tentativa[];
   revisao: InfoRevisao;
@@ -26,8 +28,8 @@ interface Props {
 
 type Modo = "tema" | "texto" | "fotos" | "pdf";
 
-const MODOS: Modo[] = ["tema", "texto", "fotos", "pdf"];
-const NOMES_MODO: Record<Modo, string> = { tema: "Por tema", texto: "Colar texto", fotos: "Fotos", pdf: "PDF" };
+const MODOS: Modo[] = ["fotos", "tema", "texto", "pdf"];
+const NOMES_MODO: Record<Modo, string> = { fotos: "Fotos do livro", tema: "Por tema", texto: "Colar texto", pdf: "PDF" };
 
 function dataCurta(iso: string): string {
   const [ano, mes, dia] = iso.split("-").map(Number);
@@ -36,7 +38,7 @@ function dataCurta(iso: string): string {
 
 export function Criar(props: Props) {
   const { aoComecar, salvos, tentativas, revisao } = props;
-  const [modo, setModo] = useState<Modo>("tema");
+  const [modo, setModo] = useState<Modo>("fotos");
   const [tema, setTema] = useState("");
   const [texto, setTexto] = useState("");
   const [textoFotos, setTextoFotos] = useState("");
@@ -44,6 +46,7 @@ export function Criar(props: Props) {
   const [tipos, setTipos] = useState<Tipo[]>(["multipla"]);
   const [quantidade, setQuantidade] = useState<number>(8);
   const [nivel, setNivel] = useState<Nivel>("médio");
+  const [miniaula, setMiniaula] = useState(true);
   const [gerando, setGerando] = useState(false);
   const [aviso, setAviso] = useState<{ msg: string; erro: boolean } | null>(null);
   const controle = useRef<AbortController | null>(null);
@@ -60,10 +63,11 @@ export function Criar(props: Props) {
     setGerando(true);
     setAviso({ msg: "Preparando as perguntas… isso pode levar até um minuto.", erro: false });
     try {
+      const idade = lerPrefs().idade;
       const pedido =
         modo === "tema"
-          ? { modo, tema: entrada, quantidade, nivel, tipos }
-          : { modo: "texto" as const, texto: entrada.slice(0, LIMITE_TEXTO), quantidade, nivel, tipos };
+          ? { modo, tema: entrada, quantidade, nivel, tipos, idade }
+          : { modo: "texto" as const, texto: entrada.slice(0, LIMITE_TEXTO), quantidade, nivel, tipos, idade, miniaula };
       const quiz = await pedirQuiz(pedido, controle.current.signal);
       setAviso(null);
       aoComecar(quiz, true);
@@ -172,6 +176,13 @@ export function Criar(props: Props) {
               ))}
             </fieldset>
 
+            {modo !== "tema" && (
+              <label className="tipo">
+                <input type="checkbox" checked={miniaula} onChange={(e) => setMiniaula(e.target.checked)} />
+                Começar com mini-aula (4 cartões que resumem o conteúdo)
+              </label>
+            )}
+
             <div className="acoes">
               <button className="btn primario" onClick={gerar} disabled={gerando}>
                 {gerando ? "Gerando…" : "Gerar quiz"}
@@ -194,7 +205,9 @@ export function Criar(props: Props) {
             {salvos.map((s) => (
               <li key={s.id}>
                 <button className="link" onClick={() => props.aoAbrirSalvo(s.id)}>{s.quiz.tema}</button>
-                <span className="pequeno">{s.quiz.perguntas.length} perguntas</span>
+                <span className="pequeno">
+                  {s.quiz.perguntas.length} perguntas{s.liberado === false && <b className="selo segunda"> rascunho</b>}
+                </span>
                 <button className="btn mini" onClick={() => props.aoEditarSalvo(s.id)}>Editar</button>
                 {props.aoDesafiar && <button className="btn mini" onClick={() => props.aoDesafiar!(s.id)}>Desafiar</button>}
               </li>

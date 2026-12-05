@@ -21,6 +21,7 @@ export function Fotos({ texto, setTexto, ocupado }: Props) {
   const [lendo, setLendo] = useState(false);
   const [aviso, setAviso] = useState<{ msg: string; erro: boolean } | null>(null);
   const entrada = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const controle = useRef<AbortController | null>(null);
 
   async function adicionar(arquivos: FileList | null) {
@@ -43,6 +44,7 @@ export function Fotos({ texto, setTexto, ocupado }: Props) {
     if (falhas) avisos.push(`${falhas} arquivo(s) não puderam ser abertos. Use fotos em JPEG ou PNG.`);
     setAviso(avisos.length ? { msg: avisos.join(" "), erro: true } : null);
     if (entrada.current) entrada.current.value = "";
+    if (camera.current) camera.current.value = "";
   }
 
   function remover(id: string) {
@@ -102,8 +104,13 @@ export function Fotos({ texto, setTexto, ocupado }: Props) {
           hidden
           onChange={(e) => adicionar(e.target.files)}
         />
+        {/* capture abre direto a câmera traseira no celular e no tablet. */}
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => adicionar(e.target.files)} aria-label="Tirar foto com a câmera" />
+        <button className={fotos.length ? "btn" : "btn primario"} onClick={() => camera.current?.click()} disabled={lendo || fotos.length >= MAX_FOTOS}>
+          {fotos.length ? "Tirar outra página" : "Tirar foto do livro"}
+        </button>
         <button className="btn" onClick={() => entrada.current?.click()} disabled={lendo || fotos.length >= MAX_FOTOS}>
-          {fotos.length ? "Adicionar fotos" : "Tirar ou escolher fotos"}
+          Escolher da galeria
         </button>
         {fotos.length > 0 && !lendo && (
           <button className={paginas ? "btn" : "btn primario"} onClick={ler} disabled={ocupado}>

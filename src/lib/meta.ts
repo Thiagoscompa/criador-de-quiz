@@ -1,7 +1,7 @@
 import { hoje, somarDias } from "./revisao";
 
-export const METAS = [10, 20, 30, 50] as const;
-export const META_PADRAO = 20;
+export const METAS = [5, 10, 20, 30, 50] as const;
+export const META_PADRAO = 10;
 
 // Perguntas respondidas por dia ("AAAA-MM-DD" → quantidade).
 export type Dias = Record<string, number>;
@@ -24,13 +24,15 @@ export function somarRespondidas(dias: Dias, quantidade: number, dia = hoje()): 
 }
 
 // A sequência só quebra quando um dia inteiro passa sem a meta; hoje ainda está em aberto.
-export function calcularSequencia({ meta, dias }: Estudo, dia = hoje()): Sequencia {
+// Dias "protegidos" (pelo protetor de sequência) não quebram, mas também não somam.
+export function calcularSequencia({ meta, dias }: Estudo, dia = hoje(), protegidos: readonly string[] = []): Sequencia {
   const feitas = dias[dia] ?? 0;
   const bateuHoje = feitas >= meta;
   let contagem = bateuHoje ? 1 : 0;
   let cursor = somarDias(dia, -1);
-  while ((dias[cursor] ?? 0) >= meta) {
-    contagem++;
+  for (;;) {
+    if ((dias[cursor] ?? 0) >= meta) contagem++;
+    else if (!protegidos.includes(cursor)) break;
     cursor = somarDias(cursor, -1);
   }
   return { hoje: feitas, meta, dias: contagem, bateuHoje };

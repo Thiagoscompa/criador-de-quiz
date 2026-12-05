@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { completarDados, mesclar, type Dados, type QuizSalvo } from "./dados";
+import { PROGRESSO_INICIAL } from "./progresso";
 
 const AGORA = Date.parse("2026-10-26T12:00:00Z");
 
@@ -8,7 +9,7 @@ function quiz(id: string, tema: string, criadoEm: number, atualizadoEm?: number)
 }
 
 function dados(parcial: Partial<Dados>): Dados {
-  return { salvos: [], historico: [], revisao: {}, estudo: { meta: 20, dias: {} }, apagados: {}, desempenho: [], ...parcial };
+  return { salvos: [], historico: [], revisao: {}, estudo: { meta: 20, dias: {} }, apagados: {}, desempenho: [], progresso: PROGRESSO_INICIAL, ...parcial };
 }
 
 const agenda = (proxima: string, em: number) => ({ repeticoes: 1, intervalo: 1, facilidade: 2.5, proxima, em });
